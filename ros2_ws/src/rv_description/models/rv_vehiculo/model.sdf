@@ -1,7 +1,8 @@
 <?xml version="1.0" ?>
 <!-- Vehículo diferencial Robot-Vision del entorno base. Medidas de REFERENCIA, a ajustar al diseño de su equipo:
        chasis 20 × 11 × 4 cm; ruedas de 3,3 cm de radio separadas 14 cm (ancho total ≈ 16,5 cm); dos ruedas locas;
-       cámara frontal GENÉRICA a 15 cm del suelo, inclinada 30° hacia abajo, 60° de campo horizontal, 320 × 240 a 30 Hz.
+       cámara frontal a 40 cm del suelo, inclinada 49° hacia abajo, 85° de campo horizontal, 320 × 240 a 30 Hz
+       (diseño del equipo, Fase 2; la cámara genérica original de 15 cm, 30° y 60° está en model.sdf.original).
        La altura, la inclinación y el campo de visión de la cámara son decisiones de diseño de su equipo (Hito 1).
      Tópicos de Gazebo que crea (el puente rv_gazebo/config/puente.yaml los pasa a ROS2):
        /cmd_vel (entrada), /odom (odometría de las ruedas), /camera (imagen),
@@ -60,9 +61,10 @@
       <axis><xyz>0 0 1</xyz><limit><lower>-1e16</lower><upper>1e16</upper></limit></axis>
     </joint>
 
-    <!-- Cámara: <pose> x y z roll pitch yaw (m y rad). Altura 15 cm, inclinada 30° (0,5236 rad) hacia abajo -->
+    <!-- Cámara: <pose> x y z roll pitch yaw (m y rad). Altura 40 cm, inclinada 49° (0,8552 rad) hacia abajo;
+         campo horizontal 85° (1,4835 rad). Justificación: test/herramientas/barrido_camara.py (rv_perception) -->
     <link name="camara">
-      <pose>0.09 0 0.15 0 0.5236 0</pose>
+      <pose>0.09 0 0.40 0 0.8552 0</pose>
       <inertial><mass>0.02</mass><inertia><ixx>1e-6</ixx><iyy>1e-6</iyy><izz>1e-6</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
       <visual name="vis"><geometry><box><size>0.02 0.03 0.02</size></box></geometry>
         <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.2 0.2 0.2 1</diffuse></material></visual>
@@ -71,17 +73,18 @@
         <update_rate>30</update_rate>
         <always_on>true</always_on>
         <camera>
-          <horizontal_fov>1.0472</horizontal_fov>
+          <horizontal_fov>1.4835</horizontal_fov>
           <image><width>320</width><height>240</height><format>R8G8B8</format></image>
           <clip><near>0.02</near><far>20</far></clip>
         </camera>
       </sensor>
     </link>
-    <!-- Mástil: detrás de la cámara y por debajo de ella, para que no entre en su campo de visión -->
+    <!-- Mástil: detrás de la cámara y por debajo de ella, para que no entre en su campo de visión
+         (de 6,5 a 38,5 cm de altura, 2 cm detrás de la cámara) -->
     <link name="mastil">
-      <pose>0.07 0 0.100 0 0 0</pose>
+      <pose>0.07 0 0.225 0 0 0</pose>
       <inertial><mass>0.01</mass><inertia><ixx>1e-6</ixx><iyy>1e-6</iyy><izz>1e-6</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
-      <visual name="vis"><geometry><cylinder><radius>0.005</radius><length>0.07</length></cylinder></geometry></visual>
+      <visual name="vis"><geometry><cylinder><radius>0.005</radius><length>0.32</length></cylinder></geometry></visual>
     </link>
     <joint name="fija_mastil" type="fixed"><parent>chasis</parent><child>mastil</child></joint>
     <joint name="fija_camara" type="fixed"><parent>chasis</parent><child>camara</child></joint>
