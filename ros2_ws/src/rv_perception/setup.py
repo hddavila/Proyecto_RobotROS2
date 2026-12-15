@@ -20,6 +20,7 @@ setup(
     entry_points={
         "console_scripts": [
             "visor_camara = rv_perception.visor_camara:main",
+            "percepcion = rv_perception.percepcion:main",
         ],
     },
 )

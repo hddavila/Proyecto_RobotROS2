@@ -1,0 +1,52 @@
+# Parámetros del nodo percepcion (Fase 4). Diseño: doc/fase3_diseno.md (§2 y §3).
+# Marco del vehículo: x adelante, y a la izquierda, origen en el suelo bajo el eje de las ruedas (m).
+# Los valores reales deben escribirse con decimal (p. ej. 25.0): ROS2 no convierte enteros en reales.
+percepcion:
+  ros__parameters:
+    # Tópicos y salida
+    topico_camara: /camera/image_raw
+    topico_carril: /percepcion/carril            # nav_msgs/Path: centro del carril (solo si es válido)
+    topico_obstaculo: /percepcion/obstaculo      # geometry_msgs/PolygonStamped: borde frontal de la caja
+    topico_depuracion: /percepcion/depuracion    # sensor_msgs/Image (si publicar_depuracion)
+    publicar_depuracion: false
+    marco: rv_vehiculo                           # frame_id de los mensajes (etiqueta; no se usa TF)
+    periodo_informe: 1.0                         # s entre resúmenes en la consola
+    # Cámara aprobada (Fase 2, model.sdf)
+    camara_altura: 0.40
+    camara_inclinacion: 0.8552
+    camara_hfov: 1.4835
+    camara_x: 0.09
+    imagen_ancho: 320
+    imagen_alto: 240
+    # Región de interés (m)
+    roi_x_min: 0.12
+    roi_x_max: 0.90
+    # Segmentación de líneas
+    contraste_min: 25.0
+    s_max_linea: 60
+    # Candidatas y pareja
+    n_min_puntos: 15
+    x_referencia: 0.40
+    pendiente_max: 1.0
+    y_max_candidata: 0.80
+    tramo_min_cuadratico: 0.25
+    separacion_min: 0.50
+    separacion_max: 0.70
+    # Centro del carril
+    semiancho_carril: 0.30
+    centro_x_inicio: 0.15
+    centro_x_fin: 0.90
+    centro_paso: 0.05
+    centro_inicio_max: 0.25
+    centro_alcance_min: 0.40
+    # Una sola línea
+    x_memoria: 0.20
+    compuerta_una_linea: 0.15
+    memoria_max: 0.30
+    # Caja roja
+    rojo_h_bajo: 10
+    rojo_h_alto: 170
+    rojo_s_min: 100
+    rojo_v_min: 25
+    area_min_rojo: 20
+    frente_vehiculo: 0.10
