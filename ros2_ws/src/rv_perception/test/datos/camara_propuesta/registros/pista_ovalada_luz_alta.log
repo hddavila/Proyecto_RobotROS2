@@ -1,0 +1,14 @@
+[INFO] [launch]: All log files can be found below /home/rv/.ros/log/2026-12-14-09-12-47-434171-Pompompurin-10793
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [ign-1]: process started with pid [10795]
+[INFO] [parameter_bridge-2]: process started with pid [10797]
+[parameter_bridge-2] [INFO] [1797257568.523641385] [puente]: Creating GZ->ROS Bridge: [/clock (ignition.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797257568.524972073] [puente]: Creating GZ->ROS Bridge: [/camera (ignition.msgs.Image) -> /camera/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797257568.527335795] [puente]: Creating ROS->GZ Bridge: [/cmd_vel (geometry_msgs/msg/Twist) -> /cmd_vel (ignition.msgs.Twist)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797257568.528405768] [puente]: Creating GZ->ROS Bridge: [/odom (ignition.msgs.Odometry) -> /odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797257568.530063398] [puente]: Creating GZ->ROS Bridge: [/model/rv/odometry (ignition.msgs.Odometry) -> /verdad/odometria (nav_msgs/msg/Odometry)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797257568.530994858] [puente]: Creating GZ->ROS Bridge: [/world/pista_ovalada/model/rv/joint_state (ignition.msgs.Model) -> /joint_states (sensor_msgs/msg/JointState)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797257568.531782875] [puente]: Creating GZ->ROS Bridge: [/camara_cenital (ignition.msgs.Image) -> /camara_cenital/image_raw (sensor_msgs/msg/Image)] (Lazy 0)
+[parameter_bridge-2] [INFO] [1797257613.848841159] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [ign-1]: process has finished cleanly [pid 10795]
+[INFO] [parameter_bridge-2]: process has finished cleanly [pid 10797]
