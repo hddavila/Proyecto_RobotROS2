@@ -1,0 +1,42 @@
+# Parámetros del nodo seguidor. Diseño: doc/fase3_diseno.md §4–§6 y estrategia revisada de evasión (Fase 6).
+# Umbrales de seguridad revisados con la prueba de frenado de la Fase 5 (distancia de frenado ≤ 2,6 mm a 0,20 m/s).
+seguidor:
+  ros__parameters:
+    use_sim_time: true
+    topico_carril: /percepcion/carril
+    topico_obstaculo: /percepcion/obstaculo
+    topico_cmd_vel: /cmd_vel
+    frecuencia: 20.0
+    velocidad: 0.10
+    velocidad_max: 0.20
+    velocidad_aproximacion: 0.08
+    distancia_anticipacion: 0.40
+    w_max: 1.5
+    cuadros_arranque: 5
+    tiempo_perdida: 0.30
+    x_margen: 0.15
+    y_margen_max: 0.185
+    semiancho_carril: 0.30
+    frente_vehiculo: 0.10
+    distancia_aproximar: 1.0
+    distancia_parada: 0.30
+    obstaculo_max: 0.30
+    periodo_informe: 1.0
+    # --- evasión (Fase 6, estrategia revisada). Deshabilitada por defecto. ---
+    evasion_habilitada: false
+    velocidad_evasion: 0.10         # m/s: velocidad a la que se midió el desplazamiento
+    distancia_inicio: 1.2           # m desde el frontal: inicio anticipado
+    cuadros_decision: 5
+    hueco_min: 0.205                # m = ancho del vehículo 0,165 + 2 × 0,02
+    borde_linea: 0.2875             # m, cara interior de la línea respecto al centro del carril
+    recta_max: 0.01                 # m: el carril visible debe ser recto para estimar al inicio
+    sesgo_objetivo: 0.01            # m hacia la caja respecto al centro del hueco (sobrepaso medido hacia la línea)
+    distancia_confirmacion: 0.75    # m: hueco medido sin extrapolar
+    tolerancia_alineacion: 0.015    # m, con la caja a distancia_parada
+    margen_caja: 0.02               # m, margen lateral medido mínimo con la caja
+    semiancho_vehiculo: 0.0825      # m
+    s_req_extra: 0.30               # m: fondo de la caja 0,10 + largo del vehículo 0,20
+    factor_reincorporacion: 1.0
+    umbral_reincorporado: 0.03      # m
+    x_caja_min: 0.14                # m: x_frente menor = distancia saturada por el borde inferior de la imagen
+    distancia_anticipacion_reincorporacion: 0.30   # L (m) solo en REINCORPORAR

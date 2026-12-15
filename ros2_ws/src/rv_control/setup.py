@@ -20,6 +20,7 @@ setup(
     entry_points={
         "console_scripts": [
             "avance_constante = rv_control.avance_constante:main",
+            "seguidor = rv_control.seguidor:main",
         ],
     },
 )
