@@ -1,54 +1,43 @@
 # Robot-Vision
 
-Vehículo diferencial simulado en Gazebo que recorre una pista ovalada **usando solo su cámara frontal**:
-
-- sigue el carril;
-- detecta la caja roja;
-- la esquiva si hay hueco suficiente (o se detiene antes de ella);
-- vuelve al centro del carril.
-
-Proyecto integrador de Visión por Computador (UPS).
-
-> Este archivo explica cómo poner en marcha el proyecto. Los resultados y el detalle técnico están en `doc/` (ver [Documentación](#documentación)).
+Vehículo diferencial simulado en Gazebo que recorre una pista ovalada de forma autónoma **usando solo su cámara frontal**. El proyecto está formado por cuatro paquetes de ROS 2: el modelo del vehículo, el mundo de simulación, un nodo de percepción y un nodo de control.
 
 ---
 
-## 1. Requisitos
+## 1. Funcionalidades
 
-Hay dos formas de trabajar. Elija **una**:
+Con la evasión habilitada, el vehículo:
 
-| Opción | Qué necesita |
-|---|---|
-| **A. Docker** (recomendada) | Linux, o Windows con WSL2, y Docker. La imagen ya incluye todo lo demás. |
-| **B. Instalación directa** | Ubuntu 22.04 con ROS 2 Humble, Gazebo Fortress (Ignition Gazebo 6), `ros-humble-ros-gz`, `ros-humble-cv-bridge`, OpenCV, NumPy y `python3-colcon-common-extensions`. |
-
-Versiones con las que se validó el proyecto:
-
-| Componente | Versión |
-|---|---|
-| Ubuntu | 22.04.5 |
-| ROS 2 | Humble |
-| Gazebo | Ignition Gazebo 6.18.0 (Fortress) |
-| OpenCV | 4.5.4 |
-| NumPy | 1.21.5 |
-| `ros-gz-bridge` | 0.244.27 |
+1. Inicia y avanza de forma autónoma.
+2. Detecta y sigue las líneas de la pista.
+3. Detecta el obstáculo (caja roja).
+4. Lo esquiva.
+5. Se reincorpora a la pista.
+6. Continúa siguiendo las líneas sin salirse.
+7. Completa varias vueltas de manera autónoma.
 
 ---
 
-## 2. Estructura
+## 2. Tecnologías utilizadas
 
-```
-robot-vision/
-├── docker/                 Imagen robot-vision:humble y guiones para usarla
-├── ros2_ws/src/
-│   ├── rv_description/     Modelo del vehículo (cámara frontal a 0,40 m, 49°, HFOV 85°)
-│   ├── rv_gazebo/          Pista, caja, mundos (3 iluminaciones), puente ROS↔Gazebo y lanzador
-│   ├── rv_perception/      Nodo percepcion: líneas, centro del carril y caja roja
-│   └── rv_control/         Nodo seguidor: seguimiento, evasión, reincorporación y paradas
-└── doc/                    Diseño, resultados, expediente técnico y evidencias
-```
+| Tecnología | Uso en el proyecto |
+|---|---|
+| Ubuntu 22.04 | Sistema operativo |
+| ROS 2 Humble | Comunicación entre nodos, compilación y ejecución |
+| Gazebo Fortress (`ign gazebo`) + `ros_gz` | Simulación y puente Gazebo ↔ ROS 2 |
+| OpenCV y NumPy | Procesamiento de imagen |
+| `cv_bridge` | Conversión de imágenes ROS ↔ OpenCV |
+| colcon | Compilación del workspace |
+| Python 3 | Nodos de percepción y control |
 
-Así se conectan los nodos:
+Paquetes del workspace (`ros2_ws/src/`):
+
+| Paquete | Contenido |
+|---|---|
+| `rv_description` | Modelo del vehículo con cámara frontal |
+| `rv_gazebo` | Pista, obstáculo, mundos, puente ROS ↔ Gazebo y lanzador `simulacion.launch.py` |
+| `rv_perception` | Nodo `percepcion`: detecta las líneas, el centro del carril y la caja |
+| `rv_control` | Nodo `seguidor`: sigue el carril, esquiva la caja y se reincorpora |
 
 ```
 Gazebo ──/camera/image_raw──► percepcion ──/percepcion/carril──────► seguidor ──/cmd_vel──► Gazebo
@@ -57,176 +46,342 @@ Gazebo ──/camera/image_raw──► percepcion ──/percepcion/carril─�
 
 ---
 
-## 3. Preparar el entorno
+## 3. Requisitos del sistema
 
-### Opción A: Docker
+- **Ubuntu 22.04**, instalado de forma nativa o dentro de **WSL2** en Windows.
+  - En WSL2, para ver la ventana de Gazebo se necesita soporte gráfico (WSLg, incluido en las versiones actuales de WSL).
+- ROS 2 Humble.
+- Gazebo Fortress y el puente `ros_gz`.
+- OpenCV, NumPy y `cv_bridge`.
+- colcon.
 
-Desde la carpeta raíz del proyecto:
-
-```bash
-cd docker
-./construir.sh                               # solo la primera vez: crea la imagen robot-vision:humble
-./ejecutar.sh bash /rv/docker/verificar.sh   # opcional: comprueba que el entorno funciona
-./ejecutar.sh                                # abre una terminal dentro del contenedor
-# ./ejecutar.sh --gui                        # igual, pero permite abrir ventanas (Gazebo, rqt_image_view)
-```
-
-Dentro del contenedor, el proyecto está en `/rv`. Para tener **otra terminal** en el mismo contenedor, ejecute en el equipo anfitrión:
-
-```bash
-docker exec -it $(docker ps -q --filter ancestor=robot-vision:humble) bash
-```
-
-### Opción B: instalación directa
-
-Use la carpeta del proyecto en lugar de `/rv` en todos los comandos. También puede crear un enlace para que las rutas coincidan:
-
-```bash
-sudo ln -s ~/robot-vision /rv
-```
+> El proyecto se ha probado satisfactoriamente en el entorno actual del equipo. No se ha comprobado en todas las configuraciones posibles.
 
 ---
 
-## 4. Compilar
+## 4. Instalación y preparación del entorno
 
-Compile **una vez**, y de nuevo cada vez que cambie el código o los archivos `.yaml`:
+### 4.1 Comprobar qué está instalado
+
+Ejecute estos comandos en una terminal de Ubuntu:
 
 ```bash
+# ROS 2 Humble
+ls /opt/ros/humble/setup.bash
+
+# Cargar ROS 2 para las siguientes comprobaciones
 source /opt/ros/humble/setup.bash
-cd /rv/ros2_ws
+
+# Gazebo Fortress
+ign gazebo --version
+
+# Puente ros_gz y cv_bridge
+ros2 pkg list | grep -E "ros_gz|cv_bridge"
+
+# OpenCV y NumPy
+python3 -c "import cv2, numpy; print(cv2.__version__, numpy.__version__)"
+
+# colcon
+colcon --help
+```
+
+Si alguno falla o no devuelve resultados, instale lo que falte según los apartados siguientes.
+
+### 4.2 Instalar ROS 2 Humble
+
+Si `/opt/ros/humble/setup.bash` no existe, instale ROS 2 Humble siguiendo la guía oficial para Ubuntu 22.04:
+<https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html>
+
+### 4.3 Instalar las dependencias del proyecto
+
+Con ROS 2 Humble ya instalado:
+
+```bash
+sudo apt update
+sudo apt install ros-humble-ros-gz ros-humble-cv-bridge \
+  python3-opencv python3-numpy python3-colcon-common-extensions
+```
+
+`ros-humble-ros-gz` instala los paquetes `ros_gz_sim` y `ros_gz_bridge` que usa el lanzador. En una instalación estándar de ROS 2 Humble desde los paquetes oficiales, estos paquetes están emparejados con **Gazebo Fortress**, pero no todas las instalaciones son iguales. Compruebe siempre la versión de Gazebo después de instalar:
+
+```bash
+ign gazebo --version
+```
+
+- Si muestra una versión **6.x**, tiene Gazebo Fortress y puede continuar.
+- Si el comando `ign` no existe, o muestra otra versión, Gazebo Fortress no está disponible en su sistema. Consulte la guía oficial de instalación de Gazebo Fortress para Ubuntu (<https://gazebosim.org/docs/fortress/install_ubuntu>) o pida ayuda al equipo antes de continuar. El lanzador del proyecto usa el comando `ign gazebo`, propio de Fortress.
+
+### 4.4 Alternativa: instalar dependencias con rosdep
+
+`rosdep` lee los archivos `package.xml` del proyecto e instala lo que falte. Debe ejecutarse **desde la carpeta `ros2_ws`** del repositorio (después de descargarlo, ver apartado 5).
+
+Si nunca ha usado rosdep en esa computadora, primero inicialícelo y actualícelo:
+
+```bash
+sudo apt install python3-rosdep   # si no está instalado
+sudo rosdep init                   # solo la primera vez en la computadora
+rosdep update
+```
+
+Después, desde `ros2_ws`:
+
+```bash
+cd Proyecto_RobotROS2/ros2_ws
+source /opt/ros/humble/setup.bash
+rosdep install --from-paths src --ignore-src -r -y
+```
+
+> Si `sudo rosdep init` indica que el archivo ya existe, rosdep ya estaba inicializado: continúe con `rosdep update`.
+
+---
+
+## 5. Descarga del repositorio
+
+Elija cualquier carpeta de su computadora y clone allí el repositorio:
+
+```bash
+git clone https://github.com/hddavila/Proyecto_RobotROS2.git
+```
+
+Se creará la carpeta `Proyecto_RobotROS2`. **Todos los comandos de esta guía se ejecutan desde la carpeta que contiene `Proyecto_RobotROS2`** (la misma desde la que ejecutó `git clone`). No es necesario usar ninguna ruta concreta.
+
+---
+
+## 6. Compilación del workspace
+
+```bash
+cd Proyecto_RobotROS2/ros2_ws
+
+source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=42
+
 colcon build
+```
+
+La primera compilación puede tardar varios minutos. Espere a que `colcon` termine y compruebe que el resumen final indica que los cuatro paquetes terminaron correctamente (`Summary: 4 packages finished`) y que no muestra paquetes fallidos. No continúe si la compilación falla.
+
+Después de compilar:
+
+```bash
 source install/setup.bash
 ```
 
-> En **cada terminal nueva** hay que repetir los dos `source` (el de `/opt/ros/humble` y el de `install/`).
-> Si trabaja con varias terminales, use en todas el mismo `export ROS_DOMAIN_ID=42`. Así es como lo configura `ejecutar.sh`.
+Vuelva a ejecutar `colcon build` cada vez que cambie el código o los archivos `.yaml` de configuración.
 
 ---
 
-## 5. Ejecutar
+## 7. Ejecución de la simulación
 
-Se necesitan **tres terminales**, preparadas como se indica en el apartado 4. Lance los comandos en este orden.
+Se necesitan **tres terminales**. Lance los comandos en este orden: Gazebo, percepción y controlador.
 
-### Terminal 1: simulación
+> ### ⚠️ Importante: preparar cada terminal nueva
+>
+> Cada terminal nueva empieza sin ROS 2 ni el workspace cargados. En **todas** las terminales, antes de cualquier comando `ros2`, ejecute en este orden:
+>
+> 1. `cd Proyecto_RobotROS2/ros2_ws`
+> 2. `source /opt/ros/humble/setup.bash` → **primero** ROS 2 Humble.
+> 3. `source install/setup.bash` → **después** el workspace del equipo.
+> 4. `export ROS_DOMAIN_ID=42` → el mismo valor en todas las terminales.
+>
+> Si se omite el paso 3, o se carga otro workspace después, ROS 2 puede usar los paquetes de **otro workspace** (por ejemplo, el entorno base original) en lugar de los del equipo. Compruébelo con el apartado 9.2.
+
+### Terminal 1: Gazebo
+
+Puede usar la misma terminal en la que compiló. Si es una terminal nueva, prepárela primero:
 
 ```bash
-export LIBGL_ALWAYS_SOFTWARE=1      # en WSL es obligatorio; en Linux con GPU, solo si Gazebo falla al dibujar
-ros2 launch rv_gazebo simulacion.launch.py
+cd Proyecto_RobotROS2/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=42
 ```
 
-| Opción | Efecto |
-|---|---|
-| `gui:=true` | Abre la ventana de Gazebo. Sin ella, la simulación corre sin interfaz, que es el modo por defecto. |
-| `mundo:=pista_ovalada_luz_baja.sdf` | Iluminación baja. También existen `pista_ovalada_luz_alta.sdf` y la normal, `pista_ovalada.sdf`. |
+Lance la simulación:
 
-Espere unos 15 s a que arranque. Puede comprobarlo con `ros2 topic hz /camera/image_raw`, que debe dar unos 29 Hz.
+```bash
+export LIBGL_ALWAYS_SOFTWARE=1
+
+ros2 launch rv_gazebo simulacion.launch.py gui:=true
+```
+
+Se abrirá la ventana de Gazebo con la pista, el vehículo y la caja roja. Espere unos 15 segundos a que la simulación esté en marcha antes de continuar.
 
 ### Terminal 2: percepción
 
 ```bash
+cd Proyecto_RobotROS2/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=42
+
 ros2 run rv_perception percepcion --ros-args \
-  --params-file $(ros2 pkg prefix rv_perception)/share/rv_perception/config/percepcion.yaml
+--params-file $(ros2 pkg prefix rv_perception)/share/rv_perception/config/percepcion.yaml
 ```
 
-Para **ver lo que detecta**, añada `-p publicar_depuracion:=true` y abra `rqt_image_view /percepcion/depuracion`. Para abrir esa ventana, en Docker el contenedor debe haberse lanzado con `--gui`.
-
-En la imagen de depuración:
-- amarillo: línea interior;
-- cian: línea exterior;
-- verde: centro del carril;
-- magenta: caja;
-- arriba se muestran el modo y la posición lateral del centro, `yc(0,2)`.
-
-### Terminal 3: control
-
-**Sin evasión.** Es la configuración por defecto: el vehículo sigue el carril, frena al acercarse a la caja y se detiene a unos 0,30 m de ella.
+### Terminal 3: controlador con evasión habilitada
 
 ```bash
+cd Proyecto_RobotROS2/ros2_ws
+
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=42
+
 ros2 run rv_control seguidor --ros-args \
-  --params-file $(ros2 pkg prefix rv_control)/share/rv_control/config/seguidor.yaml
+--params-file $(ros2 pkg prefix rv_control)/share/rv_control/config/seguidor.yaml \
+-p evasion_habilitada:=true
 ```
 
-**Con evasión.** El vehículo esquiva la caja por el lado con más hueco y vuelve al centro del carril:
+> El parámetro `-p evasion_habilitada:=true` es imprescindible. En `seguidor.yaml` la evasión está desactivada por defecto y, sin este parámetro, el vehículo se detiene delante de la caja en lugar de esquivarla.
 
-```bash
-ros2 run rv_control seguidor --ros-args \
-  --params-file $(ros2 pkg prefix rv_control)/share/rv_control/config/seguidor.yaml \
-  -p evasion_habilitada:=true
-```
+### Qué debe ocurrir
 
-El vehículo arranca tras recibir 5 imágenes seguidas con el carril bien detectado. En la consola va mostrando el estado en el que está:
+El vehículo arranca solo después de recibir 5 imágenes seguidas con el carril bien detectado. La terminal 3 muestra el estado del controlador:
 
 | Estado | Significado |
 |---|---|
-| `ESPERA` | Aún no ha arrancado |
+| `ESPERA` | Todavía no ha arrancado |
 | `SEGUIR` | Sigue el carril |
-| `APROXIMAR` | Se acerca a la caja (solo sin evasión) |
-| `DESPLAZAR` | Se aparta hacia el hueco libre |
+| `DESPLAZAR` | Se aparta hacia el lado libre de la caja |
 | `PASAR` | Pasa junto a la caja |
 | `REINCORPORAR` | Vuelve al centro del carril |
-| `PARADA` | Detenido |
+| `PARADA` | Detenido (se mantiene hasta reiniciar el nodo) |
 
-### Detener
+En una ejecución correcta, el ciclo `SEGUIR → DESPLAZAR → PASAR → REINCORPORAR → SEGUIR` se repite en cada vuelta.
 
-Pulse **Ctrl+C** primero en la terminal 3; el seguidor envía velocidad cero al cerrarse. Después pulse Ctrl+C en las terminales 2 y 1.
-
-> **Importante:** si el seguidor se cierra de forma brusca, el vehículo **sigue moviéndose** con la última orden recibida. Para detenerlo:
-> `ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"`
+> **Objetivo de validación:** la prueba se considera correcta cuando el vehículo completa **al menos tres vueltas consecutivas** esquivando la caja sin salirse de la pista. El controlador **no tiene un contador de vueltas** y **no se detiene automáticamente** al completarlas: cuente las vueltas observando Gazebo y detenga la simulación manualmente (apartado 10).
 
 ---
 
-## 6. Parámetros más útiles
+## 8. Verificación del funcionamiento
 
-Se pasan en la terminal 3 con `-p nombre:=valor`. Los valores por defecto están en `ros2_ws/src/rv_control/config/seguidor.yaml`.
-
-| Parámetro | Por defecto | Qué controla |
-|---|---|---|
-| `evasion_habilitada` | `false` | `true`: esquiva la caja; `false`: se detiene ante ella |
-| `velocidad` | `0.10` m/s | Velocidad de crucero. El código final está validado a 0,10 m/s. |
-| `distancia_parada` | `0.30` m | Distancia a la caja a la que se detiene (sin evasión) |
-| `hueco_min` | `0.205` m | Hueco lateral mínimo para decidir esquivar |
-
-**No cambie** los valores de la cámara en `percepcion.yaml` salvo que modifique también el modelo del vehículo: deben coincidir con `rv_description/models/rv_vehiculo/model.sdf`.
-
----
-
-## 7. Comprobar la percepción sin simulación
-
-`ros2_ws/src/rv_perception/test/` contiene capturas reales de la cámara (40 poses × 3 iluminaciones) y herramientas para evaluarlas sin ROS ni Gazebo:
+Abra una **cuarta terminal**, prepárela como se indica en el apartado 7 y ejecute:
 
 ```bash
-cd /rv/ros2_ws/src/rv_perception/test/herramientas
-python3 probar_percepcion.py        # errores del centro del carril y de la caja frente a la verdad
+ros2 node list
 ```
 
-Las demás herramientas (`validar_modelo.py`, `validar_homografia.py`, `barrido_camara.py`) se describen en `test/herramientas/LEEME.md`.
+Debe incluir:
+
+```
+/percepcion
+/puente
+/seguidor
+```
+
+```bash
+ros2 topic list
+```
+
+Debe incluir, entre otros: `/camera/image_raw`, `/clock`, `/cmd_vel`, `/percepcion/carril` y `/percepcion/obstaculo`.
+
+```bash
+ros2 param get /seguidor evasion_habilitada
+```
+
+Debe devolver `True`:
+
+```
+Boolean value is: True
+```
+
+Si devuelve `False`, la evasión no está habilitada: vea el apartado 9.5.
 
 ---
 
-## 8. Problemas frecuentes
+## 9. Solución de problemas frecuentes
 
-| Síntoma | Causa probable | Solución |
-|---|---|---|
-| Gazebo se cierra al arrancar (en WSL) | Fallo del dibujado por hardware | `export LIBGL_ALWAYS_SOFTWARE=1` antes del `ros2 launch` |
-| `Package 'rv_…' not found` | Falta compilar o el `source` | Repita el apartado 4 en esa terminal |
-| Los nodos no se ven entre sí (`ros2 topic list` incompleto) | `ROS_DOMAIN_ID` distinto entre terminales | Use el mismo valor en todas |
-| El vehículo no arranca (queda en `ESPERA`) | No ve las dos líneas, por ejemplo si empieza desplazado hacia el exterior en una curva | Reinicie la simulación: el vehículo vuelve a la pose inicial (−1,2; −1,0) |
-| «ya hay un ign gazebo corriendo» o datos raros | Quedó abierta una simulación anterior | Ciérrela con Ctrl+C. Compruebe que no queda ninguna con `pgrep -af "ign gazebo"`. |
+### 9.1 No se encuentra un paquete ROS 2 (general)
+
+Síntoma: `Package 'rv_gazebo' not found` (o `rv_perception`, `rv_control`).
+
+- Falta compilar o falta cargar el workspace en esa terminal.
+- Prepare la terminal como en el apartado 7 (ROS 2 primero, workspace después).
+- Si sigue fallando, compruebe que `colcon build` terminó sin errores (apartado 6).
+
+### 9.2 `ros2 pkg prefix` apunta a otro workspace (general)
+
+Compruebe a qué carpeta apunta cada paquete:
+
+```bash
+ros2 pkg prefix rv_control
+ros2 pkg prefix rv_perception
+```
+
+Ambas rutas deben terminar en `Proyecto_RobotROS2/ros2_ws/install/<paquete>`. Si aparece otra carpeta, se está usando otro workspace (por ejemplo, el del entorno base original). Para corregirlo:
+
+1. Cierre la terminal y abra una nueva.
+2. Revise si `~/.bashrc` carga automáticamente otro workspace (líneas con `source .../install/setup.bash`). Si es así, coméntelas o tenga en cuenta que se cargan al abrir la terminal.
+3. Prepare la terminal en el orden del apartado 7: **primero** `source /opt/ros/humble/setup.bash`, **después** `source install/setup.bash` del equipo.
+4. Puede revisar los workspaces cargados con `echo $AMENT_PREFIX_PATH`.
+5. Si el problema persiste, **no borre por su cuenta** las carpetas de compilación del workspace. Solicite asistencia al equipo antes de realizar esa operación, indicando la salida de `ros2 pkg prefix` y de `echo $AMENT_PREFIX_PATH`.
+
+### 9.3 Gazebo se cierra o presenta problemas gráficos
+
+**Solo WSL2:**
+
+- `export LIBGL_ALWAYS_SOFTWARE=1` es **obligatorio** antes del `ros2 launch`, en la misma terminal.
+- Si no aparece ninguna ventana, actualice WSL desde PowerShell de Windows con `wsl --update` y reinicie WSL con `wsl --shutdown`.
+- Si la ventana sigue sin funcionar, puede lanzar la simulación sin interfaz omitiendo `gui:=true`. El vehículo funciona igual, pero no verá la ventana de Gazebo.
+
+**Ubuntu nativo:**
+
+- Con tarjeta gráfica normalmente no hace falta `LIBGL_ALWAYS_SOFTWARE=1`. Úselo solo si Gazebo falla al dibujar o se cierra al arrancar.
+
+**General:** si queda abierta una simulación anterior, ciérrela con Ctrl+C y compruebe que no queda ninguna en ejecución:
+
+```bash
+pgrep -af "ign gazebo"
+```
+
+### 9.4 El vehículo no detecta las líneas (general)
+
+Síntoma: el controlador se queda en `ESPERA` o pasa a `PARADA` porque pierde el carril.
+
+- Compruebe que llegan imágenes de la cámara (debe dar unos 29 Hz):
+
+  ```bash
+  ros2 topic hz /camera/image_raw
+  ```
+
+- Compruebe que la percepción se lanzó con `--params-file .../percepcion.yaml` exactamente como en el apartado 7.
+- Compruebe que `/percepcion/carril` aparece en `ros2 topic list`.
+- Si el vehículo quedó en una posición extraña, detenga todo (apartado 10) y vuelva a lanzar la simulación: el vehículo regresa a su posición inicial.
+
+### 9.5 El vehículo se detiene ante el obstáculo (general)
+
+Causa: la evasión no está habilitada.
+
+1. Compruébelo con `ros2 param get /seguidor evasion_habilitada`. Si devuelve `False`, detenga la terminal 3 con Ctrl+C.
+2. Vuelva a lanzar el controlador con el comando completo del apartado 7, incluyendo `-p evasion_habilitada:=true`.
+
+El estado `PARADA` se mantiene hasta reiniciar el nodo; por eso hay que relanzarlo.
+
+### 9.6 No aparecen los nodos o tópicos esperados (general)
+
+- Todas las terminales deben tener el mismo `export ROS_DOMAIN_ID=42`. Si una terminal usa otro valor, no verá los nodos de las demás.
+- Todas las terminales deben estar preparadas como indica el apartado 7.
+- Compruebe que las terminales 1, 2 y 3 siguen en ejecución y no muestran errores.
+- Espere unos segundos tras lanzar cada nodo y repita `ros2 node list`.
 
 ---
 
-## 9. Restricción de diseño
+## 10. Cómo detener la simulación
 
-El vehículo navega **solo con la cámara frontal**. Los temas `/verdad/odometria` (pose real), `/odom`, `/joint_states` y `/camara_cenital/image_raw` también se publican, pero **solo se usan para evaluar y documentar**, nunca para decidir el movimiento.
+Pulse **Ctrl+C** en este orden:
 
----
+1. **Terminal 3** (controlador): al cerrarse, envía velocidad cero al vehículo.
+2. **Terminal 2** (percepción).
+3. **Terminal 1** (Gazebo y el puente).
 
-## Documentación
+### Parada de emergencia
 
-| Archivo | Contenido |
-|---|---|
-| `doc/fase3_diseno.md` | Diseño de la percepción y el control |
-| `doc/fase7_resultados.md` | Resultados de la validación final (3 vueltas con evasión y parada ante la caja) |
-| `doc/expediente_tecnico_robot_vision.md` | Expediente técnico completo: parámetros, ecuaciones, resultados y limitaciones |
-| `doc/evidencias/` | Registros, datos y capturas de todas las pruebas |
-| `LEEME.md`, `docker/README.md`, `ros2_ws/src/rv_gazebo/README.md` | Notas del entorno base |
+Si el controlador se cerró de forma brusca, el vehículo puede **seguir moviéndose** con la última orden recibida. Para detenerlo, mientras **Gazebo y el puente siguen activos** (terminal 1 en ejecución), abra **otra terminal**, cárguela como en el apartado 7 (ROS 2 Humble primero, después el workspace y el mismo `ROS_DOMAIN_ID=42`) y ejecute:
+
+```bash
+ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"
+```
+
+Este comando solo tiene efecto si el puente está activo, porque es el que transmite `/cmd_vel` a Gazebo.
